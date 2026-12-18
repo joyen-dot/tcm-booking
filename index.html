@@ -863,7 +863,6 @@
           <label class="form-label">患者姓名</label>
           <input id="loginName" class="input" type="text" placeholder="请输入姓名，例如：李宣" onkeydown="if(event.key==='Enter') handlePatientLogin()" />
           <input hidden id="patientCode" type="password" inputmode="numeric" autocomplete="off" class="input" placeholder="输入医生发放的 4 位预约码" onkeydown="if(event.key==='Enter')handlePatientLogin()" />
-          <button id="legacyCodeKeyboard" class="btn btn-outline btn-sm hidden" type="button" onclick="const field=document.getElementById('patientCode'); field.inputMode='text'; field.focus()">输入旧版字母预约码</button>
         </div>
         <button class="btn btn-teal btn-block" onclick="handlePatientLogin()">查询我的治疗单</button>
 
@@ -2288,7 +2287,6 @@
       if (IS_CLOUD) {
         document.getElementById('btnResetDemo').classList.add('hidden');
         document.getElementById('patientCode').hidden=false;
-        document.getElementById('legacyCodeKeyboard').classList.remove('hidden');
         document.getElementById('demoQuickFillBox').classList.add('hidden');
       } else {
         document.getElementById('cloudStatusBanner').classList.remove('hidden');

@@ -862,7 +862,8 @@
         <div class="form-group">
           <label class="form-label">患者姓名</label>
           <input id="loginName" class="input" type="text" placeholder="请输入姓名，例如：李宣" onkeydown="if(event.key==='Enter') handlePatientLogin()" />
-          <input hidden id="patientCode" type="password" class="input" placeholder="请输入医生发放的预约码" onkeydown="if(event.key==='Enter')handlePatientLogin()" />
+          <input hidden id="patientCode" type="password" inputmode="numeric" autocomplete="off" class="input" placeholder="输入医生发放的 4 位预约码" onkeydown="if(event.key==='Enter')handlePatientLogin()" />
+          <button id="legacyCodeKeyboard" class="btn btn-outline btn-sm hidden" type="button" onclick="const field=document.getElementById('patientCode'); field.inputMode='text'; field.focus()">输入旧版字母预约码</button>
         </div>
         <button class="btn btn-teal btn-block" onclick="handlePatientLogin()">查询我的治疗单</button>
 
@@ -930,7 +931,7 @@
           </p>
           <div class="form-group">
             <label class="form-label">管理密码</label>
-            <input id="docPasswordInput" class="input" type="password" placeholder="请输入医生端密码" onkeydown="if(event.key==='Enter') handleDoctorLogin()" />
+            <input id="docPasswordInput" class="input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="请输入医生端密码" onkeydown="if(event.key==='Enter') handleDoctorLogin()" />
           </div>
           <div style="display: flex; gap: 8px;">
             <button class="btn btn-outline" style="flex: 1;" onclick="switchRole('patient')">返回患者端</button>
@@ -1185,7 +1186,7 @@
     }
     async function authenticate(role,password,name){
       const token=await rpc(role,{password,name},'');
-      if(!token){showToast('凭证错误或尝试过多，请核对后稍后重试');return false}
+      if(!token){showToast('凭证错误。多次输错后请等 30 分钟再试');return false}
       if(role!==currentRole || ticket){rpc('logout',{},token).catch(()=>{});return false}
       ticket=token;
       expiresTimer=setTimeout(endSession,7200000);
@@ -1389,8 +1390,8 @@
            <input id="oldPwdInput" class="input" type="password" placeholder="请输入当前密码" />
          </div>
          <div class="form-group">
-           <label class="form-label">新密码（至少12位）</label>
-           <input id="newPwdInput" class="input" type="password" placeholder="请输入新密码" />
+           <label class="form-label">新密码（6 位数字）</label>
+           <input id="newPwdInput" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="请输入新密码" />
          </div>`,
         [
           { label: '取消', cls: 'btn-outline' },
@@ -1405,15 +1406,18 @@
                 showToast('当前密码不正确');
                 return;
               }
-              if (newP.length < 12) {
-                showToast('新密码长度至少为 12 位');
+              if (!/^\d{6}$/.test(newP)) {
+                showToast('新密码必须为 6 位数字');
                 return;
               }
               if (IS_CLOUD) {
                 try {
-                  await rpc('password',{old:oldP,next:newP});
+                  if (!await rpc('password',{old:oldP,next:newP})) {
+                    showToast('请核对当前密码，避开常见数字组合。多次失败请等 30 分钟');
+                    return;
+                  }
                 } catch (e) {
-                  showToast('请检查当前密码，新密码至少12位且最多72字节');
+                  showToast('保存密码失败，请稍后重试');
                   return;
                 }
               } else {
@@ -2224,6 +2228,7 @@
       if (IS_CLOUD) {
         document.getElementById('btnResetDemo').classList.add('hidden');
         document.getElementById('patientCode').hidden=false;
+        document.getElementById('legacyCodeKeyboard').classList.remove('hidden');
         document.getElementById('demoQuickFillBox').classList.add('hidden');
       } else {
         document.getElementById('cloudStatusBanner').classList.remove('hidden');

@@ -842,6 +842,7 @@
     .brand-icon { flex-shrink: 0; }
     .modal { max-height: calc(100vh - 32px); overflow-y: auto; }
     .slot-card.free { min-height: 56px; }
+    #guestProjects .order-item { min-height: 56px; color: var(--text-main); }
     .date-pill .wk, .date-pill .dt { display: block; }
     .date-pill, .slot-card.free { color: inherit; }
     .slot-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
@@ -883,27 +884,34 @@
   <main class="container">
     <!-- ==================== PATIENT VIEW ==================== -->
     <section id="patientView" class="patient-container">
-      <div id="guestBookingCard" class="card hidden">
-        <h1 class="card-title">患者自助预约</h1>
-        <p class="hint-box">预约成功即为您保留时段，治疗次数在到诊签到时扣减。</p>
-        <div class="form-group">
-          <label class="form-label" for="guestName">患者姓名</label>
-          <input id="guestName" class="input" type="text" maxlength="50" autocomplete="name" placeholder="如有重名编号，请一并填写">
+      <div id="guestBookingCard" class="hidden">
+        <form id="guestNameForm" class="card">
+          <h1 class="card-title">患者自助预约</h1>
+          <div class="form-group">
+            <label class="form-label" for="guestName">患者姓名</label>
+            <input id="guestName" class="input" type="text" maxlength="50" autocomplete="name" placeholder="如有重名编号，请一并填写" required>
+          </div>
+          <button class="btn btn-teal btn-block" type="submit">进入预约</button>
+          <p id="guestNameStatus" class="form-label" role="status"></p>
+        </form>
+        <div id="guestCalendar" class="hidden">
+          <div class="patient-banner">
+            <h2 id="guestHeading" tabindex="-1"></h2>
+            <button id="guestChangeName" class="btn btn-outline" type="button">切换姓名</button>
+          </div>
+          <div class="card">
+            <h2 class="card-title">选择治疗项目</h2>
+            <div id="guestProjects" class="order-grid"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">选择预约日期与时段</h2>
+            <div id="guestDates" class="date-strip"></div>
+            <p class="hint-box">点空闲时段即可预约。每个项目每天限约一次，到诊签到时扣减一次。</p>
+            <p id="guestStatus" class="form-label" role="status"></p>
+            <button id="guestRetry" class="btn btn-outline hidden" type="button">重试</button>
+            <div id="guestSlots" class="slot-list"></div>
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="guestProject">治疗项目</label>
-          <select id="guestProject" class="select"><option value="">请选择治疗项目</option></select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="guestDate">预约日期</label>
-          <select id="guestDate" class="select"></select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="guestSlot">预约时段</label>
-          <select id="guestSlot" class="select"></select>
-        </div>
-        <button id="guestSubmit" class="btn btn-teal btn-block" disabled>确认预约</button>
-        <p id="guestStatus" role="status" class="form-label"></p>
         <div id="guestReceipts"></div>
       </div>
       <!-- Login Card -->
@@ -1225,11 +1233,12 @@
         if(!r.ok){
           const err=await r.json().catch(()=>({}));
           if(err.code==='28000' && token && ticket===token){ endSession(false); showToast('登录已失效，请重新登录'); }
-          throw Object.assign(new Error('操作未完成'),{status:r.status,code:err.code});
+          throw Object.assign(new Error('操作未完成'),{status:r.status,code:err.code,reason:err.message});
         }
         return await r.json();
       } finally {clearTimeout(limit)}
     }
+    let guestName="", guestProject="", guestDate="";
     let guestAvailability=null, guestRefresh=0, guestPending=null, guestBusy=false;
     function guestReceipts(){
       try { return JSON.parse(sessionStorage.getItem('tcm_guest_receipts')||'[]'); }
@@ -1267,90 +1276,189 @@
       }
     }
     function renderGuestSlots(){
-      const date=document.getElementById('guestDate').value;
-      const project=document.getElementById('guestProject').value;
-      const input=document.getElementById('guestSlot');
-      const selected=input.value;
-      const unavailable=new Set([...(guestAvailability?.busy||[]),...(guestAvailability?.blocked||[])]);
-      const slots=guestAvailability&&date&&project?TIME_SLOTS.filter(s=>!unavailable.has(`${date}|${project}|${s}`)):[];
-      input.replaceChildren(new Option(!project?'请先选择治疗项目':slots.length?'请选择空闲时段':'暂无可约时段',''));
-      for(const slot of slots)input.add(new Option(slot,slot));
-      input.value=slots.includes(selected)?selected:'';
-      document.getElementById('guestSubmit').disabled=guestBusy||!input.value;
-    }
-    async function refreshGuest(){
-      if(!IS_CLOUD || currentRole!=='patient' || document.hidden || guestPending)return;
-      const request=++guestRefresh;
-      try {
-        const availability=await rpc('availability',{},'');
-        if(request!==guestRefresh || currentRole!=='patient')return;
-        guestAvailability=availability;
-        const dates=document.getElementById('guestDate');
-        const selected=dates.value;
-        dates.replaceChildren();
-        const first=Date.parse(availability.today+'T00:00:00Z');
-        for(let i=0;i<7;i++){
-          const day=new Date(first+i*86400000).toISOString().slice(0,10);
-          dates.add(new Option((i===0?'今天 · ':i===1?'明天 · ':'')+day,day));
+      const grid=document.getElementById('guestSlots');
+      grid.replaceChildren();
+      if(!guestAvailability || !guestName || !guestProject || !guestDate)return;
+      const busy=new Set(guestAvailability.busy);
+      const blocked=new Set(guestAvailability.blocked);
+      for(const slot of TIME_SLOTS){
+        const key=`${guestDate}|${guestProject}|${slot}`;
+        const free=!busy.has(key)&&!blocked.has(key);
+        const item=document.createElement(free?'button':'div');
+        item.className='slot-card '+(free?'free':'taken');
+        const time=document.createElement('strong');
+        const label=document.createElement('span');
+        time.className='slot-time';
+        label.className='slot-status';
+        time.textContent=slot;
+        label.textContent=free?'空闲 · 点击预约':blocked.has(key)?'不可预约':'已被预约';
+        item.append(time,document.createElement('br'),label);
+        if(free){
+          item.type='button';
+          item.disabled=guestBusy;
+          item.onclick=()=>{
+            const selection={name:guestName,project:guestProject,date:guestDate,slot};
+            openModal('确认预约',`<p>${selection.project} · ${selection.date} ${selection.slot}</p>`,[
+              {label:'返回',cls:'btn-outline'},
+              {label:'确认预约',cls:'btn-teal',onClick:()=>submitGuest(selection)}
+            ]);
+          };
         }
-        if([...dates.options].some(o=>o.value===selected))dates.value=selected;
-        renderGuestSlots();
-      } catch {
-        if(request===guestRefresh && currentRole==='patient' && !guestAvailability)showToast('时段加载失败，请刷新重试');
+        grid.append(item);
       }
     }
-    async function submitGuest(){
-      const name=document.getElementById('guestName').value.trim();
-      const project=document.getElementById('guestProject').value;
-      const date=document.getElementById('guestDate').value;
-      const slot=document.getElementById('guestSlot').value;
-      const status=document.getElementById('guestStatus');
-      if(guestBusy || !project || !date || !slot)return;
-      if(!safeName(name)){status.textContent='请填写医生登记的姓名及重名编号';return}
+    function renderGuestDates(){
+      if(!guestAvailability)return;
+      const strip=document.getElementById('guestDates');
+      const first=Date.parse(guestAvailability.today+'T00:00:00Z');
+      const days=Array.from({length:7},(_,i)=>new Date(first+i*86400000));
+      const dates=days.map(day=>day.toISOString().slice(0,10));
+      if(!dates.includes(guestDate))guestDate=dates[0];
+      strip.replaceChildren();
+      days.forEach((day,i)=>{
+        const date=dates[i];
+        const item=document.createElement('button');
+        item.type='button';
+        item.className='date-pill';
+        item.dataset.date=date;
+        const week=document.createElement('span');
+        const label=document.createElement('span');
+        week.className='wk';
+        label.className='dt';
+        week.textContent=i===0?'今天':i===1?'明天':'周'+'日一二三四五六'[day.getUTCDay()];
+        label.textContent=`${day.getUTCMonth()+1}/${day.getUTCDate()}`;
+        item.append(week,label);
+        item.onclick=()=>{
+          guestDate=date;
+          updateGuestSelection();
+          renderGuestSlots();
+        };
+        strip.append(item);
+      });
+      updateGuestSelection();
+    }
+    function updateGuestSelection(){
+      for(const item of document.querySelectorAll('#guestProjects button, #guestDates button')){
+        const active=item.dataset.project===guestProject || item.dataset.date===guestDate;
+        item.classList.toggle('active',active);
+        item.setAttribute('aria-pressed',String(active));
+      }
+    }
+    async function refreshGuest(){
+      if(!IS_CLOUD || currentRole!=='patient' || document.hidden || !guestName)return;
+      const request=++guestRefresh;
+      try{
+        const availability=await rpc('availability',{},'');
+        if(request!==guestRefresh || currentRole!=='patient' || !guestName)return;
+        const changedDay=guestAvailability?.today!==availability.today;
+        guestAvailability=availability;
+        if(changedDay)renderGuestDates();
+        renderGuestSlots();
+      }catch{
+        if(request===guestRefresh && !guestAvailability){
+          document.getElementById('guestStatus').textContent='时段加载失败，请重试';
+          showGuestRetry(refreshGuest);
+        }
+      }
+    }
+    function showGuestRetry(action){
+      const retry=document.getElementById('guestRetry');
+      retry.classList.toggle('hidden',!action);
+      retry.onclick=action?async()=>{
+        showGuestRetry(null);
+        document.getElementById('guestStatus').textContent='';
+        await action();
+      }:null;
+    }
+    async function submitGuest(selection){
+      if(guestBusy)return;
+      const {name,project,date,slot}=selection;
       const key=JSON.stringify([name,project,date,slot]);
       if(guestPending?.key!==key){
         const bytes=crypto.getRandomValues(new Uint8Array(16));
         bytes[6]=(bytes[6]&15)|64;
         bytes[8]=(bytes[8]&63)|128;
         const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
-        const id=hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
-        guestPending={key,id};
+        guestPending={key,id:hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5')};
       }
       const receipt={id:guestPending.id,name,project,date,slot};
+      const status=document.getElementById('guestStatus');
       guestBusy=true;
-      const submit=document.getElementById('guestSubmit');
-      submit.disabled=true;
+      showGuestRetry(null);
+      renderGuestSlots();
       status.textContent='正在预约，请稍候…';
       try{
         await rpc('guest_book',receipt,'');
         const receipts=[receipt,...guestReceipts().filter(item=>item.id!==receipt.id)];
         try{sessionStorage.setItem('tcm_guest_receipts',JSON.stringify(receipts))}catch{}
         guestPending=null;
-        status.textContent='预约成功，请按下面的预约时间到诊。';
+        status.textContent='预约成功，请按预约凭证上的时间到诊。';
         showGuestReceipts(receipts);
-        document.getElementById('guestSlot').value='';
       }catch(error){
-        if(error.status===409)guestPending=null;
-        status.textContent=error.status===409?'该时段不可约，或同一姓名当天已有该项目预约。':'预约结果暂未确认，请重试。';
+        if(error.status===409){
+          guestPending=null;
+          status.textContent=error.reason==='duplicate_day'
+            ?'同一姓名、同一项目每天只能约一次。请换一天，或核对姓名编号。'
+            :'这个时段刚刚被预约或已停诊，请选其他空闲时段。';
+        }else{
+          status.textContent='预约结果暂未确认，请点「重试」核对。';
+          showGuestRetry(()=>submitGuest(selection));
+        }
       }finally{
         guestBusy=false;
-        if(guestPending){
-          submit.disabled=false;
-        }else await refreshGuest();
+        renderGuestSlots();
+        await refreshGuest();
       }
     }
     function initGuestBooking(){
       document.getElementById('patientLoginCard').classList.add('hidden');
       document.getElementById('guestBookingCard').classList.remove('hidden');
-      const project=document.getElementById('guestProject');
-      for(const label of PROJECTS)project.add(new Option(label,label));
-      for(const id of ['guestName','guestProject','guestDate','guestSlot']){
-        document.getElementById(id).addEventListener('change',()=>{
-          guestPending=null;
+      const form=document.getElementById('guestNameForm');
+      const calendar=document.getElementById('guestCalendar');
+      const grid=document.getElementById('guestProjects');
+      for(const project of PROJECTS){
+        const item=document.createElement('button');
+        item.type='button';
+        item.className='order-item order-item-name';
+        item.dataset.project=project;
+        item.textContent=project;
+        item.onclick=()=>{
+          guestProject=project;
+          updateGuestSelection();
           renderGuestSlots();
-        });
+        };
+        grid.append(item);
       }
-      document.getElementById('guestSubmit').addEventListener('click',submitGuest);
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();
+        const name=document.getElementById('guestName').value.trim();
+        if(!safeName(name)){
+          document.getElementById('guestNameStatus').textContent='请填写医生登记的姓名及重名编号';
+          return;
+        }
+        guestName=name;
+        guestProject=PROJECTS[0];
+        form.classList.add('hidden');
+        calendar.classList.remove('hidden');
+        const heading=document.getElementById('guestHeading');
+        heading.textContent=`${name}，请选择预约时间`;
+        heading.focus();
+        updateGuestSelection();
+        await refreshGuest();
+      });
+      document.getElementById('guestChangeName').onclick=()=>{
+        guestName='';
+        guestPending=null;
+        guestAvailability=null;
+        guestDate='';
+        document.getElementById('guestDates').replaceChildren();
+        document.getElementById('guestSlots').replaceChildren();
+        document.getElementById('guestStatus').textContent='';
+        showGuestRetry(null);
+        calendar.classList.add('hidden');
+        form.classList.remove('hidden');
+        document.getElementById('guestName').focus();
+      };
       showGuestReceipts();
     }
 

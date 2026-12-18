@@ -970,7 +970,7 @@
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-outline btn-sm" onclick="manualRefreshCloud()">🔄 刷新数据</button>
               <button class="btn btn-outline btn-sm" onclick="openChangePasswordModal()">修改密码</button>
-              <button class="btn btn-outline btn-sm" onclick="handleDoctorLogout()">锁定退出</button>
+              <button class="btn btn-outline btn-sm" onclick="handleDoctorLogout()">退出登录</button>
               <button id="btnResetDemo" class="btn btn-outline btn-sm" onclick="resetDemoData()">重置演示数据</button>
             </div>
           </div>
@@ -1157,6 +1157,9 @@
       return res;
     }
 
+    const DOCTOR_SESSION_KEY='tcm_doctor_session_v1';
+    const ROLE_KEY='tcm_active_role_v1';
+    const SESSION_MS=7200000;
     let ticket='', socket=null, heartbeat, retry, serial=0, version='', expiresTimer;
     const safeName = n => /^[一-鿿A-Za-z0-9· _-]{1,50}$/.test(n);
     const escapeText = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -1170,27 +1173,52 @@
         });
         if(!r.ok){
           const err=await r.json().catch(()=>({}));
-          if(err.code==='28000' && token && ticket===token){ endSession(); showToast('登录已失效，请重新登录'); }
+          if(err.code==='28000' && token && ticket===token){ endSession(false); showToast('登录已失效，请重新登录'); }
           throw Object.assign(new Error('操作未完成'),{status:r.status});
         }
         return await r.json();
       } finally {clearTimeout(limit)}
     }
-    function endSession(){
-      const old=ticket;
+    function clearActiveSession(){
       ticket=''; serial++; version='';
+      currentPatientName=null;
+      pSelectedOrderId=null;
+      state={orders:[],bookings:[],blocked:{}};
+      closeModal();
+      for(const id of ['docOrdersTbody','docScheduleList','pBookingsList','pOrdersList']){
+        document.getElementById(id)?.replaceChildren();
+      }
       clearTimeout(expiresTimer); clearTimeout(retry); clearInterval(heartbeat);
       if(socket){socket.onclose=null;socket.close();socket=null}
-      if(old) rpc('logout',{},old).catch(()=>{});
-      location.reload();
+    }
+    function activateSession(token,expiresAt){
+      ticket=token;
+      expiresTimer=setTimeout(()=>endSession(false),Math.max(0,expiresAt-Date.now()));
+    }
+    async function endSession(revoke=true){
+      const old=ticket;
+      if(currentRole==='doctor')sessionStorage.removeItem(DOCTOR_SESSION_KEY);
+      clearActiveSession();
+      if(currentRole==='doctor')renderDoctorView();else renderPatientView();
+      if(revoke && old){
+        try{await rpc('logout',{},old)}catch{
+          showToast('本机已退出，服务器会话将在到期后失效');
+          return;
+        }
+        showToast('已退出登录');
+      }
     }
     async function authenticate(role,password,name){
       const token=await rpc(role,{password,name},'');
       if(!token){showToast('凭证错误。多次输错后请等 30 分钟再试');return false}
       if(role!==currentRole || ticket){rpc('logout',{},token).catch(()=>{});return false}
-      ticket=token;
-      expiresTimer=setTimeout(endSession,7200000);
-      if(!await syncFromCloud()) {endSession();return false}
+      const expiresAt=Date.now()+SESSION_MS;
+      activateSession(token,expiresAt);
+      if(!await syncFromCloud()){
+        if(ticket===token) await endSession();
+        return false;
+      }
+      if(role==='doctor')sessionStorage.setItem(DOCTOR_SESSION_KEY,JSON.stringify({token,expiresAt}));
       try{connectLive()}catch{showToast('已切换至定时同步')}
       return true;
     }
@@ -1345,12 +1373,27 @@
     }
 
     async function switchRole(role) {
-      if(IS_CLOUD && ticket && role!==currentRole){endSession();return} currentRole=role;
+      if(IS_CLOUD && role!==currentRole){
+        const oldPatient=currentRole==='patient'?ticket:'';
+        clearActiveSession();
+        if(oldPatient)rpc('logout',{},oldPatient).catch(()=>{});
+      }
+      currentRole=role;
+      if(IS_CLOUD)sessionStorage.setItem(ROLE_KEY,role);
+      if(IS_CLOUD && role==='doctor' && !ticket){
+        const saved=JSON.parse(sessionStorage.getItem(DOCTOR_SESSION_KEY)||'null');
+        if(saved?.token && saved.expiresAt>Date.now()){
+          activateSession(saved.token,saved.expiresAt);
+        }else sessionStorage.removeItem(DOCTOR_SESSION_KEY);
+      }
       document.getElementById('btnRolePatient').classList.toggle('active', role === 'patient');
       document.getElementById('btnRoleDoctor').classList.toggle('active', role === 'doctor');
       document.getElementById('patientView').classList.toggle('hidden', role !== 'patient');
       document.getElementById('doctorView').classList.toggle('hidden', role !== 'doctor');
-      await syncFromCloud();
+      if(await syncFromCloud() && IS_CLOUD){
+        try{connectLive()}catch{}
+      }
+      if(role!==currentRole)return;
       if (role === 'patient') {
         renderPatientView();
       } else {
@@ -1364,7 +1407,7 @@
     }
 
     function isDoctorAuthed() {
-      return IS_CLOUD ? currentRole==='doctor' && !!ticket : sessionStorage.getItem(DOC_AUTH_KEY)==='1';
+      return IS_CLOUD ? currentRole==='doctor' && !!ticket && !!version : sessionStorage.getItem(DOC_AUTH_KEY)==='1';
     }
 
     async function handleDoctorLogin() {
@@ -2250,8 +2293,7 @@
       } else {
         document.getElementById('cloudStatusBanner').classList.remove('hidden');
       }
-      await syncFromCloud();
-      renderPatientView();
+      await switchRole(IS_CLOUD && sessionStorage.getItem(ROLE_KEY)==='doctor'?'doctor':'patient');
     })();
   </script>
 </body>

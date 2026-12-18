@@ -832,7 +832,7 @@
     button, input, select, textarea { font-family: inherit; }
     .btn, .role-btn, .sub-tab, .proj-tab, .date-pill { min-width: 44px; min-height: 44px; }
     .btn, .proj-tab, .sub-tab { white-space: normal; }
-    #patientLoginCard .btn-block, #doctorLoginCard .btn-primary { min-height: 56px; }
+    #patientLoginCard .btn-block, #guestBookingCard .btn-block, #doctorLoginCard .btn-primary { min-height: 56px; }
     .input, .select { min-height: 50px; border-color: #64748b; }
     .input::placeholder, .textarea::placeholder { color: #475569; opacity: 1; }
     :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
@@ -845,7 +845,6 @@
     .date-pill .wk, .date-pill .dt { display: block; }
     .date-pill, .slot-card.free { color: inherit; }
     .slot-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-    #loginName + #patientCode { margin-top: 10px; }
     @media (max-width: 640px) {
       .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .schedule-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -884,6 +883,29 @@
   <main class="container">
     <!-- ==================== PATIENT VIEW ==================== -->
     <section id="patientView" class="patient-container">
+      <div id="guestBookingCard" class="card hidden">
+        <h1 class="card-title">患者自助预约</h1>
+        <p class="hint-box">预约成功即为您保留时段，治疗次数在到诊签到时扣减。</p>
+        <div class="form-group">
+          <label class="form-label" for="guestName">患者姓名</label>
+          <input id="guestName" class="input" type="text" maxlength="50" autocomplete="name" placeholder="如有重名编号，请一并填写">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="guestProject">治疗项目</label>
+          <select id="guestProject" class="select"><option value="">请选择治疗项目</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="guestDate">预约日期</label>
+          <select id="guestDate" class="select"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="guestSlot">预约时段</label>
+          <select id="guestSlot" class="select"></select>
+        </div>
+        <button id="guestSubmit" class="btn btn-teal btn-block" disabled>确认预约</button>
+        <p id="guestStatus" role="status" class="form-label"></p>
+        <div id="guestReceipts"></div>
+      </div>
       <!-- Login Card -->
       <div id="patientLoginCard" class="card">
         <div class="card-title">患者自助预约</div>
@@ -893,7 +915,6 @@
         <div class="form-group">
           <label class="form-label">患者姓名</label>
           <input id="loginName" class="input" type="text" placeholder="请输入姓名，例如：李宣" onkeydown="if(event.key==='Enter') handlePatientLogin()" />
-          <input hidden id="patientCode" type="password" inputmode="numeric" autocomplete="off" class="input" placeholder="输入医生发放的 4 位预约码" onkeydown="if(event.key==='Enter')handlePatientLogin()" />
         </div>
         <button class="btn btn-teal btn-block" onclick="handlePatientLogin()">查询我的治疗单</button>
 
@@ -1204,11 +1225,135 @@
         if(!r.ok){
           const err=await r.json().catch(()=>({}));
           if(err.code==='28000' && token && ticket===token){ endSession(false); showToast('登录已失效，请重新登录'); }
-          throw Object.assign(new Error('操作未完成'),{status:r.status});
+          throw Object.assign(new Error('操作未完成'),{status:r.status,code:err.code});
         }
         return await r.json();
       } finally {clearTimeout(limit)}
     }
+    let guestAvailability=null, guestRefresh=0, guestPending=null, guestBusy=false;
+    function guestReceipts(){
+      try { return JSON.parse(sessionStorage.getItem('tcm_guest_receipts')||'[]'); }
+      catch { return []; }
+    }
+    function showGuestReceipts(receipts=guestReceipts()){
+      const container=document.getElementById('guestReceipts');
+      container.replaceChildren();
+      for(const receipt of receipts){
+        const row=document.createElement('div');
+        row.className='hint-box';
+        const text=document.createElement('p');
+        text.textContent=`已预约：${receipt.name} · ${receipt.project} · ${receipt.date} ${receipt.slot}`;
+        const cancel=document.createElement('button');
+        cancel.className='btn btn-outline';
+        cancel.textContent='取消这条预约';
+        cancel.onclick=async()=>{
+          if(!confirm('确定取消这条预约？'))return;
+          cancel.disabled=true;
+          try{
+            if(!await rpc('guest_cancel',{id:receipt.id},'')){
+              showToast('这条预约已无法在线取消，请联系科室');
+              return;
+            }
+            const remaining=guestReceipts().filter(item=>item.id!==receipt.id);
+            sessionStorage.setItem('tcm_guest_receipts',JSON.stringify(remaining));
+            showGuestReceipts(remaining);
+            await refreshGuest();
+            showToast('已取消预约');
+          }catch{showToast('取消结果未确认，请重试')}
+          finally{cancel.disabled=false}
+        };
+        row.append(text,cancel);
+        container.append(row);
+      }
+    }
+    function renderGuestSlots(){
+      const date=document.getElementById('guestDate').value;
+      const project=document.getElementById('guestProject').value;
+      const input=document.getElementById('guestSlot');
+      const selected=input.value;
+      const unavailable=new Set([...(guestAvailability?.busy||[]),...(guestAvailability?.blocked||[])]);
+      const slots=guestAvailability&&date&&project?TIME_SLOTS.filter(s=>!unavailable.has(`${date}|${project}|${s}`)):[];
+      input.replaceChildren(new Option(!project?'请先选择治疗项目':slots.length?'请选择空闲时段':'暂无可约时段',''));
+      for(const slot of slots)input.add(new Option(slot,slot));
+      input.value=slots.includes(selected)?selected:'';
+      document.getElementById('guestSubmit').disabled=guestBusy||!input.value;
+    }
+    async function refreshGuest(){
+      if(!IS_CLOUD || currentRole!=='patient' || document.hidden || guestPending)return;
+      const request=++guestRefresh;
+      try {
+        const availability=await rpc('availability',{},'');
+        if(request!==guestRefresh || currentRole!=='patient')return;
+        guestAvailability=availability;
+        const dates=document.getElementById('guestDate');
+        const selected=dates.value;
+        dates.replaceChildren();
+        const first=Date.parse(availability.today+'T00:00:00Z');
+        for(let i=0;i<7;i++){
+          const day=new Date(first+i*86400000).toISOString().slice(0,10);
+          dates.add(new Option((i===0?'今天 · ':i===1?'明天 · ':'')+day,day));
+        }
+        if([...dates.options].some(o=>o.value===selected))dates.value=selected;
+        renderGuestSlots();
+      } catch {
+        if(request===guestRefresh && currentRole==='patient' && !guestAvailability)showToast('时段加载失败，请刷新重试');
+      }
+    }
+    async function submitGuest(){
+      const name=document.getElementById('guestName').value.trim();
+      const project=document.getElementById('guestProject').value;
+      const date=document.getElementById('guestDate').value;
+      const slot=document.getElementById('guestSlot').value;
+      const status=document.getElementById('guestStatus');
+      if(guestBusy || !project || !date || !slot)return;
+      if(!safeName(name)){status.textContent='请填写医生登记的姓名及重名编号';return}
+      const key=JSON.stringify([name,project,date,slot]);
+      if(guestPending?.key!==key){
+        const bytes=crypto.getRandomValues(new Uint8Array(16));
+        bytes[6]=(bytes[6]&15)|64;
+        bytes[8]=(bytes[8]&63)|128;
+        const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+        const id=hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
+        guestPending={key,id};
+      }
+      const receipt={id:guestPending.id,name,project,date,slot};
+      guestBusy=true;
+      const submit=document.getElementById('guestSubmit');
+      submit.disabled=true;
+      status.textContent='正在预约，请稍候…';
+      try{
+        await rpc('guest_book',receipt,'');
+        const receipts=[receipt,...guestReceipts().filter(item=>item.id!==receipt.id)];
+        try{sessionStorage.setItem('tcm_guest_receipts',JSON.stringify(receipts))}catch{}
+        guestPending=null;
+        status.textContent='预约成功，请按下面的预约时间到诊。';
+        showGuestReceipts(receipts);
+        document.getElementById('guestSlot').value='';
+      }catch(error){
+        if(error.status===409)guestPending=null;
+        status.textContent=error.status===409?'该时段不可约，或同一姓名当天已有该项目预约。':'预约结果暂未确认，请重试。';
+      }finally{
+        guestBusy=false;
+        if(guestPending){
+          submit.disabled=false;
+        }else await refreshGuest();
+      }
+    }
+    function initGuestBooking(){
+      document.getElementById('patientLoginCard').classList.add('hidden');
+      document.getElementById('guestBookingCard').classList.remove('hidden');
+      const project=document.getElementById('guestProject');
+      for(const label of PROJECTS)project.add(new Option(label,label));
+      for(const id of ['guestName','guestProject','guestDate','guestSlot']){
+        document.getElementById(id).addEventListener('change',()=>{
+          guestPending=null;
+          renderGuestSlots();
+        });
+      }
+      document.getElementById('guestSubmit').addEventListener('click',submitGuest);
+      showGuestReceipts();
+    }
+
     function clearActiveSession(){
       ticket=''; serial++; version='';
       currentPatientName=null;
@@ -1272,6 +1417,7 @@
       ws.onclose=()=>{clearInterval(heartbeat);socket=null;if(ticket)retry=setTimeout(connectLive,5000)};
     }
     async function refreshLive(){
+      if(IS_CLOUD && currentRole==='patient'){await refreshGuest();return}
       if(!ticket||document.hidden||!version)return;
       const before=version;
       if(await syncFromCloud() && before!==version){
@@ -1283,26 +1429,6 @@
     window.addEventListener('online',refreshLive);
     window.addEventListener('pageshow',e=>{if(IS_CLOUD&&e.persisted)location.reload()});
     window.addEventListener('unhandledrejection',()=>showToast('操作未确认，请刷新核对后再试'));
-    async function copyPatientCode(id){
-      if (!isDoctorAuthed()) return;
-      const order=state.orders.find(o=>o.id===id);
-      const code=order?.patient_code;
-      if (!/^\d{4}$/.test(code||'')) return;
-      try {
-        await navigator.clipboard.writeText(code);
-        showToast('已复制预约码');
-      } catch {
-        openModal('复制预约码','<input readonly class="input" value="'+code+'">',[{label:'关闭'}]);
-        document.querySelector('#modalBody input').select();
-      }
-    }
-    async function issueCode(id){
-      const order=state.orders.find(o=>o.id===id);
-      if(!confirm('为 '+order.name+' 生成新预约码？原码和该患者所有登录将失效。'))return;
-      const code=await rpc('issue',{id});
-      await refreshLive();
-      openModal('预约码 · '+order.name,'请私下交给本人，也可在治疗单列表中查看并复制。<input readonly class="input" onclick="this.select()" value="'+code+'">',[{label:'已保存'}]);
-    }
     async function syncFromCloud(){
       if(!IS_CLOUD){state=loadLocalState();return true}
       if(!ticket)return false;
@@ -1425,7 +1551,7 @@
       }
       if(role!==currentRole)return;
       if (role === 'patient') {
-        renderPatientView();
+        if(IS_CLOUD)await refreshGuest();else renderPatientView();
       } else {
         renderDoctorView();
       }
@@ -1565,9 +1691,7 @@
         showToast('请输入患者姓名');
         return;
       }
-      if (IS_CLOUD) {
-        const code=document.getElementById('patientCode'); if(!await authenticate('patient',code.value.trim(),name))return; code.value='';
-      }
+      if (IS_CLOUD) return;
       const matched = state.orders.filter(o => o.name === name);
       if (matched.length === 0) {
         const numbered = getRelatedNames(name);
@@ -1592,6 +1716,7 @@
     }
 
     function renderPatientView() {
+      if(IS_CLOUD)return;
       const loginCard = document.getElementById('patientLoginCard');
       const dash = document.getElementById('patientDashboard');
 
@@ -1978,11 +2103,7 @@
             <td>${o.project}</td>
             <td><strong style="color:var(--primary-dark);">${o.remaining}</strong> / ${o.total}</td>
             <td>
-               ${IS_CLOUD ? (/^\d{4}$/.test(o.patient_code || '') ?
-                `<button class="btn btn-outline btn-sm" onclick="copyPatientCode('${o.id}')" aria-label="复制预约码 ${o.patient_code}"><strong>${o.patient_code}</strong> 复制</button>` :
-                '<span style="color:var(--text-muted); font-size: 1rem;">待发码</span>') : ''}
               <button class="btn btn-outline btn-sm" onclick="addOrderCount('${o.id}')">+1次</button>
-              ${IS_CLOUD ? `<button class="btn btn-outline btn-sm" onclick="issueCode('${o.id}')">发放/重置预约码</button>` : ''}
             </td>
           </tr>
         `).join('');
@@ -1991,7 +2112,7 @@
     function openBookingActionModal(bookingId) {
       const b = state.bookings.find(x => x.id === bookingId);
       if (!b) return;
-      const order = state.orders.find(o => o.id === b.orderId);
+      const order = state.orders.find(o => o.id === b.orderId || (!b.orderId && o.name===b.name && o.project===b.project));
       const noteHtml = order && order.note ? `<p><strong>备注：</strong>${order.note}</p>` : '';
       openModal(
         `管理预约：${b.name}`,
@@ -2000,11 +2121,15 @@
          ${noteHtml}`,
         [
           {
-            label: '✅ 一键签到(已到诊)',
+            label: b.charged ? '✅ 签到（已扣次）' : '✅ 签到并扣 1 次',
             cls: 'btn-teal',
             onClick: async () => {
               if (IS_CLOUD) {
-                await rpc('status',{id:b.id,status:'checked'});
+                try{await rpc('status',{id:b.id,status:'checked'})}
+                catch(e){
+                  showToast(e.code==='P0001'?'无法签到，请核对患者姓名、治疗项目及剩余次数':'签到结果未确认，请刷新后重试');
+                  return;
+                }
                 await syncFromCloud();
               } else {
                 b.status = 'checked';
@@ -2030,12 +2155,12 @@
             }
           },
           {
-            label: '🗑️ 代客取消(退次数)',
+            label: b.charged ? '🗑️ 代客取消并退次' : '🗑️ 代客取消',
             cls: 'btn-danger',
             onClick: async () => {
               await cancelBookingById(b.id);
               renderDoctorView();
-              showToast('已取消该预约并退回次数');
+              showToast(b.charged ? '已取消预约并退回次数' : '已取消预约');
             }
           }
         ]
@@ -2329,7 +2454,7 @@
       document.getElementById('addProject').innerHTML = PROJECTS.map(p => `<option value="${p}">${p}</option>`).join('');
       if (IS_CLOUD) {
         document.getElementById('btnResetDemo').classList.add('hidden');
-        document.getElementById('patientCode').hidden=false;
+        initGuestBooking();
         document.getElementById('demoQuickFillBox').classList.add('hidden');
       } else {
         document.getElementById('cloudStatusBanner').classList.remove('hidden');

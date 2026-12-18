@@ -1225,11 +1225,25 @@
     window.addEventListener('online',refreshLive);
     window.addEventListener('pageshow',e=>{if(IS_CLOUD&&e.persisted)location.reload()});
     window.addEventListener('unhandledrejection',()=>showToast('操作未确认，请刷新核对后再试'));
+    async function copyPatientCode(id){
+      if (!isDoctorAuthed()) return;
+      const order=state.orders.find(o=>o.id===id);
+      const code=order?.patient_code;
+      if (!/^\d{4}$/.test(code||'')) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('已复制预约码');
+      } catch {
+        openModal('复制预约码','<input readonly class="input" value="'+code+'">',[{label:'关闭'}]);
+        document.querySelector('#modalBody input').select();
+      }
+    }
     async function issueCode(id){
       const order=state.orders.find(o=>o.id===id);
       if(!confirm('为 '+order.name+' 生成新预约码？原码和该患者所有登录将失效。'))return;
       const code=await rpc('issue',{id});
-      openModal('预约码 · '+order.name,'请私下交给本人，关闭后无法再查看。<input readonly class="input" onclick="this.select()" value="'+code+'">',[{label:'已保存'}]);
+      await refreshLive();
+      openModal('预约码 · '+order.name,'请私下交给本人，也可在治疗单列表中查看并复制。<input readonly class="input" onclick="this.select()" value="'+code+'">',[{label:'已保存'}]);
     }
     async function syncFromCloud(){
       if(!IS_CLOUD){state=loadLocalState();return true}
@@ -1891,6 +1905,9 @@
             <td>${o.project}</td>
             <td><strong style="color:var(--primary-dark);">${o.remaining}</strong> / ${o.total}</td>
             <td>
+               ${IS_CLOUD ? (/^\d{4}$/.test(o.patient_code || '') ?
+                `<button class="btn btn-outline btn-sm" onclick="copyPatientCode('${o.id}')" aria-label="复制预约码 ${o.patient_code}"><strong>${o.patient_code}</strong> 复制</button>` :
+                '<span style="color:var(--text-muted); font-size:12px;">待发码</span>') : ''}
               <button class="btn btn-outline btn-sm" onclick="addOrderCount('${o.id}')">+1次</button>
               ${IS_CLOUD ? `<button class="btn btn-outline btn-sm" onclick="issueCode('${o.id}')">发放/重置预约码</button>` : ''}
             </td>

@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>中医非药物治疗预约系统</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-header: #0f2942;
+      --bg-header-sub: #163a5f;
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --teal: #14b8a6;
+      --teal-dark: #0d9488;
+      --blue-booked: #3b82f6;
+      --red-noshow: #ef4444;
+      --amber: #f59e0b;
+      --gray-blocked: #cbd5e1;
+      --gray-blocked-text: #64748b;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 41, 66, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--bg-header) 0%, var(--bg-header-sub) 100%);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 12px rgba(15, 41, 66, 0.18);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(20, 184, 166, 0.2);
+      border: 1px solid rgba(20, 184, 166, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #93c5fd;
+    }
+
+    .role-switch {
+      display: flex;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+
+    .role-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .role-btn.active {
+      background: #fff;
+      color: var(--bg-header);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .patient-container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 9px 16px;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-teal {
+      background: var(--teal);
+      color: #fff;
+    }
+    .btn-teal:hover { background: var(--teal-dark); }
+
+    .btn-amber {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .btn-amber:hover { background: #fde68a; }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+    .btn-danger:hover { background: #fecaca; }
+
+    .btn-danger-solid {
+      background: var(--red-noshow);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; }
+
+    .btn-sm {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Inputs */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text-main);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 90px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    /* Duplicate warning box */
+    .dup-alert {
+      margin-top: 8px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #92400e;
+      line-height: 1.5;
+    }
+
+    .dup-alert-actions {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Demo chips */
+    .demo-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: #f0f9ff;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      background: #e0f2fe;
+    }
+
+    /* Patient Header Banner */
+    .patient-banner {
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .patient-banner h2 {
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
+
+    .patient-banner p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .btn-ghost-white {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Voucher Card */
+    .voucher {
+      border: 1px solid #99f6e4;
+      background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .voucher-info h4 {
+      font-size: 15px;
+      color: #0f766e;
+      margin-bottom: 4px;
+    }
+
+    .voucher-meta {
+      font-size: 13px;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .badge-booked { background: #dbeafe; color: #1d4ed8; }
+    .badge-checked { background: #ccfbf1; color: #0f766e; }
+    .badge-noshow { background: #fee2e2; color: #b91c1c; }
+    .badge-warn { background: #fef3c7; color: #b45309; }
+
+    /* Orders list */
+    .order-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .order-item {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #fff;
+    }
+
+    .order-item.active {
+      border-color: var(--primary);
+      background: #f0f9ff;
+    }
+
+    .order-item-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .order-item-count {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .order-item-count strong {
+      color: var(--primary-dark);
+      font-size: 15px;
+    }
+
+    /* Date Strip */
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: thin;
+    }
+
+    .date-pill {
+      flex: 0 0 auto;
+      min-width: 72px;
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .date-pill.active {
+      background: var(--bg-header);
+      color: #fff;
+      border-color: var(--bg-header);
+    }
+
+    .date-pill .wk {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+
+    .date-pill .dt {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .dot-noshow { background: var(--red-noshow); }
+    .dot-checked { background: var(--teal); }
+    .dot-booked { background: var(--blue-booked); }
+    .dot-free { background: #fff; border: 1.5px solid #94a3b8; }
+    .dot-blocked { background: var(--gray-blocked); }
+
+    /* Slot list (Patient) */
+    .slot-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .slot-card {
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      border: 1.5px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .slot-card.free {
+      background: #fff;
+      border-color: #bae6fd;
+      cursor: pointer;
+    }
+    .slot-card.free:hover {
+      border-color: var(--primary);
+      background: #f0f9ff;
+      transform: translateY(-1px);
+    }
+
+    .slot-card.mine {
+      background: #eff6ff;
+      border-color: var(--blue-booked);
+      color: #1d4ed8;
+    }
+
+    .slot-card.mine-checked {
+      background: #f0fdfa;
+      border-color: var(--teal);
+      color: #0f766e;
+    }
+
+    .slot-card.taken {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .slot-time {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .slot-status {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Doctor Layout */
+    .doctor-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 960px) {
+      .doctor-layout {
+        grid-template-columns: 1.35fr 1fr;
+        align-items: start;
+      }
+    }
+
+    /* Stats bar */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .stat-lbl {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* Project tabs */
+    .proj-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .proj-tab {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .proj-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Doctor Schedule Table */
+    .schedule-row {
+      display: grid;
+      grid-template-columns: 105px 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .schedule-row:last-child {
+      border-bottom: none;
+    }
+
+    .schedule-time {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .schedule-cell {
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      min-height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .schedule-cell:hover {
+      filter: brightness(0.96);
+    }
+
+    .cell-checked {
+      background: var(--teal);
+      color: #fff;
+    }
+
+    .cell-booked {
+      background: var(--blue-booked);
+      color: #fff;
+    }
+
+    .cell-noshow {
+      background: var(--red-noshow);
+      color: #fff;
+    }
+
+    .cell-blocked {
+      background: #e2e8f0;
+      color: #64748b;
+    }
+
+    .cell-free {
+      background: #fff;
+      color: #0284c7;
+      border: 1.5px dashed #93c5fd;
+    }
+
+    .cell-sub {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    /* Tabs inside right panel */
+    .sub-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      gap: 16px;
+    }
+
+    .sub-tab {
+      border: none;
+      background: none;
+      padding: 8px 2px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .sub-tab.active {
+      color: var(--primary-dark);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-sub);
+      font-weight: 700;
+      background: #f8fafc;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      animation: popIn 0.16s ease-out;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .modal-body {
+      font-size: 14px;
+      color: var(--text-sub);
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 200;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hint-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-row .input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">🏥</div>
+        <div>
+          <div class="brand-title">中医非药物治疗预约系统</div>
+          <div class="brand-sub">患者自助预约 · 科室实时排班</div>
+        </div>
+      </div>
+      <div class="role-switch" role="tablist">
+        <button id="btnRolePatient" class="role-btn active" onclick="switchRole('patient')">患者端</button>
+        <button id="btnRoleDoctor" class="role-btn" onclick="switchRole('doctor')">我是医生</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="cloudStatusBanner" class="hidden" style="background:#fffbeb; border-bottom:1px solid #fde68a; color:#92400e; font-size:12px; text-align:center; padding:6px 12px;">
+    ⚠️ 当前为离线演示模式（未配置 Supabase 连接信息）。正式使用请在 index.html 中填入 MEMFIRE_URL 和 MEMFIRE_ANON_KEY。
+  </div>
+
+  <main class="container">
+    <!-- ==================== PATIENT VIEW ==================== -->
+    <section id="patientView" class="patient-container">
+      <!-- Login Card -->
+      <div id="patientLoginCard" class="card">
+        <div class="card-title">患者自助预约</div>
+        <p style="font-size: 13px; color: var(--text-sub); margin-bottom: 14px;">
+          请输入医生登记的<strong>患者姓名</strong>和预约码即可查询治疗项目并预约时间（如医生告知有重名编号，请输入带编号姓名，如“王芳1”）。
+        </p>
+        <div class="form-group">
+          <label class="form-label">患者姓名</label>
+          <input id="loginName" class="input" type="text" placeholder="请输入姓名，例如：李宣" onkeydown="if(event.key==='Enter') handlePatientLogin()" />
+          <input hidden id="patientCode" type="password" class="input" placeholder="请输入医生发放的预约码" onkeydown="if(event.key==='Enter')handlePatientLogin()" />
+        </div>
+        <button class="btn btn-teal btn-block" onclick="handlePatientLogin()">查询我的治疗单</button>
+
+        <div id="demoQuickFillBox" style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border);">
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">快速体验（点击一键进入）：</div>
+          <div class="demo-chips">
+            <button class="chip" onclick="quickFill('李宣')">李宣</button>
+            <button class="chip" onclick="quickFill('陈宝钗')">陈宝钗</button>
+            <button class="chip" onclick="quickFill('王敏')">王敏</button>
+            <button class="chip" onclick="quickFill('王芳1')">王芳1（重名示例）</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Patient Dashboard -->
+      <div id="patientDashboard" class="hidden">
+        <div class="patient-banner">
+          <div>
+            <h2 id="pBannerName">患者姓名</h2>
+            <p>已验证治疗单 · 请选择项目与空闲时段预约</p>
+          </div>
+          <button class="btn-ghost-white" onclick="handlePatientLogout()">切换姓名</button>
+        </div>
+
+        <!-- My Upcoming Bookings -->
+        <div class="card">
+          <div class="card-title">
+            <span>📋 我的预约凭证</span>
+            <span style="font-size: 12px; font-weight: 500; color: var(--text-muted);">如需改期，请先取消再重新预约</span>
+          </div>
+          <div id="pBookingsList"></div>
+        </div>
+
+        <!-- My Treatment Orders -->
+        <div class="card">
+          <div class="card-title">
+            <span>🩺 选择要预约的治疗项目</span>
+          </div>
+          <div id="pOrdersList" class="order-grid"></div>
+        </div>
+
+        <!-- Calendar & Slots -->
+        <div class="card">
+          <div class="card-title">
+            <span>📅 选择预约日期与时段</span>
+            <span id="pSelectedProjectLabel" style="font-size: 12px; color: var(--primary-dark);"></span>
+          </div>
+          <div id="pDateStrip" class="date-strip"></div>
+          <div class="hint-box">
+            提示：同一项目每天限约 1 次；点击「空闲」时段即可完成预约，预约成功后立即扣减 1 次剩余次数，取消预约自动退回。
+          </div>
+          <div id="pSlotsGrid" class="slot-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DOCTOR VIEW ==================== -->
+    <section id="doctorView" class="hidden">
+      <!-- Doctor Password Gate -->
+      <div id="doctorLoginCard" class="patient-container">
+        <div class="card">
+          <div class="card-title">🔐 医生端身份验证</div>
+          <p style="font-size: 13px; color: var(--text-sub); margin-bottom: 14px;">
+            此区域仅供科室医生管理排班与患者治疗单使用，请输入管理密码进入。
+          </p>
+          <div class="form-group">
+            <label class="form-label">管理密码</label>
+            <input id="docPasswordInput" class="input" type="password" placeholder="请输入医生端密码" onkeydown="if(event.key==='Enter') handleDoctorLogin()" />
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-outline" style="flex: 1;" onclick="switchRole('patient')">返回患者端</button>
+            <button class="btn btn-primary" style="flex: 2;" onclick="handleDoctorLogin()">验证并进入</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Doctor Dashboard -->
+      <div id="doctorDashboard" class="hidden">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statBooked" style="color: var(--blue-booked);">0</div>
+          <div class="stat-lbl">当日已预约</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statChecked" style="color: var(--teal-dark);">0</div>
+          <div class="stat-lbl">当日已到诊</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statNoshow" style="color: var(--red-noshow);">0</div>
+          <div class="stat-lbl">当日已失约</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statFree" style="color: var(--primary-dark);">0</div>
+          <div class="stat-lbl">当前项目空闲</div>
+        </div>
+      </div>
+
+      <div class="doctor-layout">
+        <!-- Left Column: Schedule Board -->
+        <div class="card">
+          <div class="card-title">
+            <span>📆 预约日程表</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="manualRefreshCloud()">🔄 刷新数据</button>
+              <button class="btn btn-outline btn-sm" onclick="openChangePasswordModal()">修改密码</button>
+              <button class="btn btn-outline btn-sm" onclick="handleDoctorLogout()">锁定退出</button>
+              <button id="btnResetDemo" class="btn btn-outline btn-sm" onclick="resetDemoData()">重置演示数据</button>
+            </div>
+          </div>
+
+          <div class="search-row">
+            <input id="docSearchInput" class="input" type="text" placeholder="搜索患者姓名（高亮匹配）" oninput="renderDoctorView()" />
+            <input id="docDateInput" class="input" type="date" style="max-width: 165px;" onchange="onDoctorDateInputChange(this.value)" />
+          </div>
+
+          <div id="docDateStrip" class="date-strip"></div>
+
+          <div class="legend">
+            <span class="legend-item"><i class="dot dot-noshow"></i>已失约</span>
+            <span class="legend-item"><i class="dot dot-checked"></i>已到诊</span>
+            <span class="legend-item"><i class="dot dot-booked"></i>已预约</span>
+            <span class="legend-item"><i class="dot dot-free"></i>空闲</span>
+            <span class="legend-item"><i class="dot dot-blocked"></i>不可预约</span>
+          </div>
+
+          <div id="docProjectTabs" class="proj-tabs"></div>
+
+          <div id="docScheduleList"></div>
+        </div>
+
+        <!-- Right Column: Orders & Import -->
+        <div class="card">
+          <div class="sub-tabs">
+            <button id="tabBtnOrders" class="sub-tab active" onclick="switchDocTab('orders')">患者治疗单 (<span id="orderCountBadge">0</span>)</button>
+            <button id="tabBtnAdd" class="sub-tab" onclick="switchDocTab('add')">单条建档</button>
+            <button id="tabBtnImport" class="sub-tab" onclick="switchDocTab('import')">批量导入</button>
+          </div>
+
+          <!-- Tab 1: Orders List -->
+          <div id="docTabOrders">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>患者姓名</th>
+                    <th>治疗项目</th>
+                    <th>剩余/总次</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="docOrdersTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 2: Add Single Order -->
+          <div id="docTabAdd" class="hidden">
+            <div class="hint-box">
+              <strong>重名配置规范：</strong>患者仅凭姓名预约。若遇到重名患者，系统将自动提醒，请按 <strong>姓名+数字</strong> 区分（例如：<strong>王芳1、王芳2</strong>），并口头告知患者预约时输入对应编号姓名。
+            </div>
+            <div class="form-group">
+              <label class="form-label">患者姓名 <span style="color:#ef4444;">*</span></label>
+              <input id="addName" class="input" type="text" placeholder="例如：王芳（遇重名可填 王芳1、王芳2）" oninput="checkAddNameDuplicate()" />
+              <div id="addNameDupBox" class="dup-alert hidden"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">治疗项目</label>
+              <select id="addProject" class="select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">开单总次数</label>
+              <input id="addTotal" class="input" type="number" min="1" max="50" value="10" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">备注 / 联系电话（选填，仅医生可见）</label>
+              <input id="addNote" class="input" type="text" placeholder="选填，如年龄/诊断/联系方式，方便重名核对" />
+            </div>
+            <button class="btn btn-primary btn-block" onclick="handleAddOrder()">保存并录入治疗单</button>
+          </div>
+
+          <!-- Tab 3: Batch Import -->
+          <div id="docTabImport" class="hidden">
+            <p style="font-size: 12px; color: var(--text-sub); margin-bottom: 10px;">
+              每行一条记录，格式：<code>姓名,治疗项目,总次数</code>（选填第4列备注）。重名患者请先命名为 <code>王芳1</code>、<code>王芳2</code>，预览区会自动标出系统内已存在的同名患者。
+            </p>
+            <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+              <button class="btn btn-outline btn-sm" onclick="downloadCsvTemplate()">⬇️ 下载 CSV 模板</button>
+              <button class="btn btn-outline btn-sm" onclick="fillImportSample()">填入示例数据</button>
+            </div>
+            <div class="form-group">
+              <textarea id="importText" class="textarea" placeholder="张丽,火龙罐,10&#10;王芳2,督脉薰蒸,6&#10;赵梅,葫芦灸,8" oninput="previewImport()"></textarea>
+            </div>
+            <div id="importPreviewArea" style="margin-bottom: 12px;"></div>
+            <button class="btn btn-teal btn-block" onclick="executeBatchImport()">确认批量导入</button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Generic Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div id="modalTitle" class="modal-title">提示</div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 【正式上线配置区】请将 MemFire Cloud 控制台获取的 URL 和 anon key 填入下方
+    // 获取路径：MemFire Cloud 控制台 -> 应用 -> 设置 -> API
+    // =========================================================================
+    const MEMFIRE_URL = 'https://ozjuhonxtwguskcxltxv.supabase.co';       // 例如：https://xxxxxx.baseapi.memfiredb.com
+    const MEMFIRE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im96anVob254dHdndXNrY3hsdHh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NjU4NDYsImV4cCI6MjExMzE0MTg0Nn0.BxuL4Wio_tfm8wFFkevZDCRGqfPWWMRMH0PfBPK5iBA'; // 例如：eyJhbGciOiJIUzI1NiIs...
+    // =========================================================================
+
+    const IS_CLOUD = Boolean(
+      MEMFIRE_URL && MEMFIRE_ANON_KEY &&
+      MEMFIRE_URL.startsWith('http') &&
+      !MEMFIRE_URL.includes('在这里填入') &&
+      !MEMFIRE_ANON_KEY.includes('在这里填入')
+    );
+
+    const PROJECTS = [
+      '火龙罐',
+      '督脉薰蒸',
+      '葫芦灸',
+      '头疗',
+      '面膜',
+      '其他'
+    ];
+
+    const TIME_SLOTS = [
+      '08:00-09:00',
+      '09:00-10:00',
+      '10:00-11:00',
+      '11:00-12:00',
+      '13:30-14:30',
+      '14:30-15:30',
+      '15:30-16:30'
+    ];
+
+    const STORAGE_KEY = 'tcm_booking_system_v3';
+    const DOC_PWD_KEY = 'tcm_doctor_pwd_v1';
+    const DOC_AUTH_KEY = 'tcm_doctor_authed_v1';
+    const DEFAULT_DOC_PWD = IS_CLOUD ? null : 'demo-offline-only';
+
+    let state = { orders: [], bookings: [], blocked: {} };
+
+    let currentRole = 'patient';
+    let currentPatientName = null;
+    let pSelectedOrderId = null;
+    let pSelectedDate = getNextDays(7)[0].dateStr;
+    let docSelectedDate = getNextDays(7)[0].dateStr;
+    let docSelectedProject = PROJECTS[0];
+    let docActiveTab = 'orders';
+    let hasRunCleanup = false;
+
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getDaysAgoStr(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return formatDate(d);
+    }
+
+    function getNextDays(count = 7) {
+      const res = [];
+      const wkNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const today = new Date();
+      for (let i = 0; i < count; i++) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        res.push({
+          dateStr: formatDate(d),
+          label: `${d.getMonth() + 1}/${d.getDate()}`,
+          week: i === 0 ? '今天' : (i === 1 ? '明天' : wkNames[d.getDay()])
+        });
+      }
+      return res;
+    }
+
+    let ticket='', socket=null, heartbeat, retry, serial=0, version='', expiresTimer;
+    const safeName = n => /^[一-鿿A-Za-z0-9· _-]{1,50}$/.test(n);
+    const escapeText = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    async function rpc(action,args={},token=ticket) {
+      const controller=new AbortController(), limit=setTimeout(()=>controller.abort(),12000);
+      try {
+        const r=await fetch(MEMFIRE_URL+'/rest/v1/rpc/clinic',{
+          method:'POST',cache:'no-store',signal:controller.signal,
+          headers:{apikey:MEMFIRE_ANON_KEY,Authorization:'Bearer '+MEMFIRE_ANON_KEY,'Content-Type':'application/json'},
+          body:JSON.stringify({action,args,ticket:token})
+        });
+        if(!r.ok){
+          const err=await r.json().catch(()=>({}));
+          if(err.code==='28000' && token && ticket===token){ endSession(); showToast('登录已失效，请重新登录'); }
+          throw Object.assign(new Error('操作未完成'),{status:r.status});
+        }
+        return await r.json();
+      } finally {clearTimeout(limit)}
+    }
+    function endSession(){
+      const old=ticket;
+      ticket=''; serial++; version='';
+      clearTimeout(expiresTimer); clearTimeout(retry); clearInterval(heartbeat);
+      if(socket){socket.onclose=null;socket.close();socket=null}
+      if(old) rpc('logout',{},old).catch(()=>{});
+      location.reload();
+    }
+    async function authenticate(role,password,name){
+      const token=await rpc(role,{password,name},'');
+      if(!token){showToast('凭证错误或尝试过多，请核对后稍后重试');return false}
+      if(role!==currentRole || ticket){rpc('logout',{},token).catch(()=>{});return false}
+      ticket=token;
+      expiresTimer=setTimeout(endSession,7200000);
+      if(!await syncFromCloud()) {endSession();return false}
+      try{connectLive()}catch{showToast('已切换至定时同步')}
+      return true;
+    }
+    function connectLive(){
+      if(!ticket || socket || !window.WebSocket)return;
+      const ws=socket=new WebSocket(MEMFIRE_URL.replace(/^https/,'wss')+'/realtime/v1/websocket?apikey='+encodeURIComponent(MEMFIRE_ANON_KEY)+'&vsn=1.0.0');
+      const topic='realtime:clinic_updates';
+      let ref=0;
+      function send(topic,event,payload){
+        ws.send(JSON.stringify({topic,event,payload,ref:String(++ref)}));
+      }
+      ws.onopen=()=>{
+        send(topic,'phx_join',{config:{broadcast:{self:false},presence:{key:''},postgres_changes:[{event:'UPDATE',schema:'public',table:'refresh_signal'}]},access_token:MEMFIRE_ANON_KEY});
+        heartbeat=setInterval(()=>{if(ws.readyState===1)send('phoenix','heartbeat',{})},25000);
+      };
+      ws.onmessage=e=>{
+        const m=JSON.parse(e.data);
+        if(m.event==='postgres_changes'||(m.event==='phx_reply'&&m.ref==='1')) refreshLive();
+        if(m.event==='phx_error'||m.payload?.status==='error')ws.close();
+      };
+      ws.onclose=()=>{clearInterval(heartbeat);socket=null;if(ticket)retry=setTimeout(connectLive,5000)};
+    }
+    async function refreshLive(){
+      if(!ticket||document.hidden||!version)return;
+      const before=version;
+      if(await syncFromCloud() && before!==version){
+        if(currentRole==='doctor')renderDoctorView();else renderPatientView();
+      }
+    }
+    setInterval(refreshLive,20000);
+    document.addEventListener('visibilitychange',refreshLive);
+    window.addEventListener('online',refreshLive);
+    window.addEventListener('pageshow',e=>{if(IS_CLOUD&&e.persisted)location.reload()});
+    window.addEventListener('unhandledrejection',()=>showToast('操作未确认，请刷新核对后再试'));
+    async function issueCode(id){
+      const order=state.orders.find(o=>o.id===id);
+      if(!confirm('为 '+order.name+' 生成新预约码？原码和该患者所有登录将失效。'))return;
+      const code=await rpc('issue',{id});
+      openModal('预约码 · '+order.name,'请私下交给本人，关闭后无法再查看。<input readonly class="input" onclick="this.select()" value="'+code+'">',[{label:'已保存'}]);
+    }
+    async function syncFromCloud(){
+      if(!IS_CLOUD){state=loadLocalState();return true}
+      if(!ticket)return false;
+      const request=++serial;
+      try{
+        const data=await rpc('read');
+        if(request!==serial)return false;
+        version=JSON.stringify(data);
+        state={
+          orders:(data.orders||[]).map(o=>({...o,note:escapeText(o.note||'')})),
+          bookings:(data.bookings||[]).map(b=>({...b,orderId:b.order_id})),
+          blocked:Object.fromEntries((data.blocked||[]).map(k=>[k,true]))
+        };
+        return true;
+      }catch(e){showToast('同步中断，当前数据可能已过期');return false}
+    }
+
+    async function manualRefreshCloud() {
+      showToast('正在同步最新数据...');
+      if(!await syncFromCloud())return;
+      renderDoctorView();
+      showToast('数据已更新');
+    }
+
+    /* ==================== OFFLINE DEMO FALLBACK ==================== */
+    function createInitialState() {
+      const days = getNextDays(7);
+      const todayStr = days[0].dateStr;
+      const tomorrowStr = days[1].dateStr;
+      return {
+        orders: [
+          { id: 'o1', name: '李宣', note: '32岁', project: '火龙罐', total: 10, remaining: 7 },
+          { id: 'o2', name: '陈宝钗', note: '45岁', project: '火龙罐', total: 10, remaining: 8 },
+          { id: 'o3', name: '王敏', note: '', project: '督脉薰蒸', total: 6, remaining: 5 },
+          { id: 'o4', name: '王敏', note: '', project: '葫芦灸', total: 5, remaining: 5 },
+          { id: 'o5', name: '王芳1', note: '38岁 腰痛', project: '火龙罐', total: 8, remaining: 6 },
+          { id: 'o6', name: '王芳1', note: '38岁 腰痛', project: '头疗', total: 6, remaining: 6 }
+        ],
+        bookings: [
+          { id: 'b1', orderId: 'o1', name: '李宣', project: '火龙罐', date: todayStr, slot: '08:00-09:00', status: 'checked' },
+          { id: 'b2', orderId: 'o2', name: '陈宝钗', project: '火龙罐', date: todayStr, slot: '11:00-12:00', status: 'checked' },
+          { id: 'b3', orderId: 'o5', name: '王芳1', project: '火龙罐', date: tomorrowStr, slot: '09:00-10:00', status: 'booked' }
+        ],
+        blocked: {
+          [`${todayStr}|火龙罐|09:00-10:00`]: true,
+          [`${todayStr}|火龙罐|10:00-11:00`]: true,
+          [`${todayStr}|火龙罐|13:30-14:30`]: true
+        }
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const init = createInitialState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+      return init;
+    }
+
+    function saveLocalState() {
+      if (!IS_CLOUD) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+    }
+
+    /* ==================== UI UTILITIES ==================== */
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function openModal(title, bodyHtml, actions) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const actEl = document.getElementById('modalActions');
+      actEl.innerHTML = '';
+      actions.forEach(a => {
+        const btn = document.createElement('button');
+        btn.className = `btn ${a.cls || 'btn-outline'}`;
+        btn.textContent = a.label;
+        btn.onclick = async () => {
+          if (a.onClick) await a.onClick();
+          if (a.close !== false) closeModal();
+        };
+        actEl.appendChild(btn);
+      });
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBody').replaceChildren();
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    async function switchRole(role) {
+      if(IS_CLOUD && ticket && role!==currentRole){endSession();return} currentRole=role;
+      document.getElementById('btnRolePatient').classList.toggle('active', role === 'patient');
+      document.getElementById('btnRoleDoctor').classList.toggle('active', role === 'doctor');
+      document.getElementById('patientView').classList.toggle('hidden', role !== 'patient');
+      document.getElementById('doctorView').classList.toggle('hidden', role !== 'doctor');
+      await syncFromCloud();
+      if (role === 'patient') {
+        renderPatientView();
+      } else {
+        renderDoctorView();
+      }
+    }
+
+    /* ==================== DOCTOR AUTH ==================== */
+    function getDoctorPassword() {
+      return localStorage.getItem(DOC_PWD_KEY) || DEFAULT_DOC_PWD;
+    }
+
+    function isDoctorAuthed() {
+      return IS_CLOUD ? currentRole==='doctor' && !!ticket : sessionStorage.getItem(DOC_AUTH_KEY)==='1';
+    }
+
+    async function handleDoctorLogin() {
+      const input = document.getElementById('docPasswordInput');
+      const pwd = input.value.trim();
+      if (!pwd) {
+        showToast('请输入管理密码');
+        return;
+      }
+      if (IS_CLOUD) {
+        input.value=''; if(!await authenticate('doctor',pwd))return;
+      } else if (pwd !== getDoctorPassword()) {
+        showToast('密码错误，请重试');
+        input.value = '';
+        input.focus();
+        return;
+      }
+      if(!IS_CLOUD) sessionStorage.setItem(DOC_AUTH_KEY,'1');
+      input.value = '';
+      renderDoctorView();
+      showToast('验证通过，已进入医生端');
+
+    }
+
+    function handleDoctorLogout() {
+      if(IS_CLOUD)return endSession();
+      sessionStorage.removeItem(DOC_AUTH_KEY);
+      renderDoctorView();
+      showToast('已锁定退出医生端');
+    }
+
+    function openChangePasswordModal() {
+      openModal(
+        '修改医生端密码',
+        `<div class="form-group">
+           <label class="form-label">当前密码</label>
+           <input id="oldPwdInput" class="input" type="password" placeholder="请输入当前密码" />
+         </div>
+         <div class="form-group">
+           <label class="form-label">新密码（至少12位）</label>
+           <input id="newPwdInput" class="input" type="password" placeholder="请输入新密码" />
+         </div>`,
+        [
+          { label: '取消', cls: 'btn-outline' },
+          {
+            label: '保存新密码',
+            cls: 'btn-primary',
+            close: false,
+            onClick: async () => {
+              const oldP = document.getElementById('oldPwdInput').value.trim();
+              const newP = document.getElementById('newPwdInput').value.trim();
+              if (!IS_CLOUD && oldP !== getDoctorPassword()) {
+                showToast('当前密码不正确');
+                return;
+              }
+              if (newP.length < 12) {
+                showToast('新密码长度至少为 12 位');
+                return;
+              }
+              if (IS_CLOUD) {
+                try {
+                  await rpc('password',{old:oldP,next:newP});
+                } catch (e) {
+                  showToast('请检查当前密码，新密码至少12位且最多72字节');
+                  return;
+                }
+              } else {
+                localStorage.setItem(DOC_PWD_KEY, newP);
+              }
+              closeModal();
+              showToast('密码修改成功，所有设备已同步生效');
+            }
+          }
+        ]
+      );
+    }
+
+    /* ==================== DUPLICATE NAME HELPERS ==================== */
+    function getBaseName(name) {
+      return name.replace(/\d+$/, '');
+    }
+
+    function getRelatedNames(inputName) {
+      const base = getBaseName(inputName);
+      if (!base) return [];
+      const uniqueNames = [...new Set(state.orders.map(o => o.name))];
+      return uniqueNames.filter(n => n === inputName || getBaseName(n) === base);
+    }
+
+    function getNextNumberedName(inputName) {
+      const base = getBaseName(inputName);
+      const uniqueNames = new Set(state.orders.map(o => o.name));
+      let num = 2;
+      if (!uniqueNames.has(base + '1') && !uniqueNames.has(base)) {
+        return base + '1';
+      }
+      while (uniqueNames.has(base + num)) {
+        num++;
+      }
+      return base + num;
+    }
+
+    async function renameExistingPatient(oldName, newName) {
+      if (IS_CLOUD) {
+        await rpc('rename',{old:oldName,name:newName});
+      }
+      state.orders.forEach(o => { if (o.name === oldName) o.name = newName; });
+      state.bookings.forEach(b => { if (b.name === oldName) b.name = newName; });
+      if (currentPatientName === oldName) currentPatientName = newName;
+      saveLocalState();
+    }
+
+    /* ==================== PATIENT LOGIC ==================== */
+    function quickFill(name) {
+      document.getElementById('loginName').value = name;
+      handlePatientLogin();
+    }
+
+    async function handlePatientLogin() {
+      const name = document.getElementById('loginName').value.trim();
+      if (!name) {
+        showToast('请输入患者姓名');
+        return;
+      }
+      if (IS_CLOUD) {
+        const code=document.getElementById('patientCode'); if(!await authenticate('patient',code.value.trim(),name))return; code.value='';
+      }
+      const matched = state.orders.filter(o => o.name === name);
+      if (matched.length === 0) {
+        const numbered = getRelatedNames(name);
+        if (numbered.length > 0) {
+          showToast(`系统中存在重名编号（如 ${numbered.join('、')}），请按医生告知的编号姓名输入`);
+        } else {
+          showToast('未查询到该患者的治疗单，请联系科室医生录入');
+        }
+        return;
+      }
+      currentPatientName = name;
+      pSelectedOrderId = matched[0].id;
+      renderPatientView();
+      showToast(`欢迎，${name}`);
+    }
+
+    function handlePatientLogout() {
+      if(IS_CLOUD)return endSession();
+      currentPatientName = null;
+      pSelectedOrderId = null;
+      renderPatientView();
+    }
+
+    function renderPatientView() {
+      const loginCard = document.getElementById('patientLoginCard');
+      const dash = document.getElementById('patientDashboard');
+
+      if (!currentPatientName) {
+        loginCard.classList.remove('hidden');
+        dash.classList.add('hidden');
+        return;
+      }
+
+      loginCard.classList.add('hidden');
+      dash.classList.remove('hidden');
+
+      document.getElementById('pBannerName').textContent = currentPatientName;
+
+      const myOrders = state.orders.filter(o => o.name === currentPatientName);
+      if (!myOrders.some(o => o.id === pSelectedOrderId) && myOrders.length > 0) {
+        pSelectedOrderId = myOrders[0].id;
+      }
+
+      const myBookings = state.bookings
+        .filter(b => b.name === currentPatientName)
+        .sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot));
+
+      const bList = document.getElementById('pBookingsList');
+      if (myBookings.length === 0) {
+        bList.innerHTML = `<div style="text-align:center; padding: 14px; color: var(--text-muted); font-size: 13px;">暂无预约记录，请在下方选择空闲时段预约</div>`;
+      } else {
+        bList.innerHTML = myBookings.map(b => {
+          const statusMap = {
+            booked: { text: '已预约', cls: 'badge-booked' },
+            checked: { text: '已到诊', cls: 'badge-checked' },
+            noshow: { text: '已失约', cls: 'badge-noshow' }
+          };
+          const st = statusMap[b.status] || statusMap.booked;
+          const canCancel = b.status === 'booked';
+          return `
+            <div class="voucher">
+              <div class="voucher-info">
+                <h4>${b.project} <span class="badge ${st.cls}">${st.text}</span></h4>
+                <div class="voucher-meta">
+                  <span>📅 ${b.date}</span>
+                  <span>⏰ ${b.slot}</span>
+                </div>
+              </div>
+              ${canCancel ? `<button class="btn btn-danger btn-sm" onclick="confirmCancelBooking('${b.id}')">取消预约</button>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      const oList = document.getElementById('pOrdersList');
+      oList.innerHTML = myOrders.map(o => `
+        <div class="order-item ${o.id === pSelectedOrderId ? 'active' : ''}" onclick="selectPatientOrder('${o.id}')">
+          <div class="order-item-name">${o.project}</div>
+          <div class="order-item-count">剩余 <strong>${o.remaining}</strong> / 共 ${o.total} 次</div>
+        </div>
+      `).join('');
+
+      const activeOrder = myOrders.find(o => o.id === pSelectedOrderId);
+      document.getElementById('pSelectedProjectLabel').textContent = activeOrder ? `当前项目：${activeOrder.project}` : '';
+
+      const days = getNextDays(7);
+      document.getElementById('pDateStrip').innerHTML = days.map(d => `
+        <div class="date-pill ${d.dateStr === pSelectedDate ? 'active' : ''}" onclick="selectPatientDate('${d.dateStr}')">
+          <div class="wk">${d.week}</div>
+          <div class="dt">${d.label}</div>
+        </div>
+      `).join('');
+
+      const sGrid = document.getElementById('pSlotsGrid');
+      if (!activeOrder) {
+        sGrid.innerHTML = '';
+        return;
+      }
+
+      sGrid.innerHTML = TIME_SLOTS.map(slot => {
+        const blockKey = `${pSelectedDate}|${activeOrder.project}|${slot}`;
+        const isBlocked = !!state.blocked[blockKey];
+        const existing = state.bookings.find(b => b.date === pSelectedDate && b.project === activeOrder.project && b.slot === slot);
+
+        if (existing) {
+          const isMine = existing.name === currentPatientName;
+          if (isMine) {
+            const cls = existing.status === 'checked' ? 'mine-checked' : 'mine';
+            const txt = existing.status === 'checked' ? '我已到诊' : (existing.status === 'noshow' ? '已失约' : '我已预约');
+            return `<div class="slot-card ${cls}"><div class="slot-time">${slot}</div><div class="slot-status">${txt}</div></div>`;
+          }
+          return `<div class="slot-card taken"><div class="slot-time">${slot}</div><div class="slot-status">已被预约</div></div>`;
+        }
+
+        if (isBlocked) {
+          return `<div class="slot-card taken"><div class="slot-time">${slot}</div><div class="slot-status">不可预约</div></div>`;
+        }
+
+        return `
+          <div class="slot-card free" onclick="confirmPatientBook('${activeOrder.id}', '${pSelectedDate}', '${slot}')">
+            <div class="slot-time">${slot}</div>
+            <div class="slot-status" style="color: var(--primary-dark);">空闲 · 点击预约</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectPatientOrder(id) {
+      pSelectedOrderId = id;
+      renderPatientView();
+    }
+
+    function selectPatientDate(dateStr) {
+      pSelectedDate = dateStr;
+      renderPatientView();
+    }
+
+    async function createBookingRecord(order, date, slot) {
+      const bookingId = 'b_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      if (IS_CLOUD) {
+        try {
+          await rpc('book',{id:order.id,date,slot});
+          await syncFromCloud();
+          return { ok: true };
+        } catch (e) {
+          await syncFromCloud();
+          if (e.status === 409) {
+            return { ok: false, msg: '该时段刚刚被其他患者约走了，请选择其他时段' };
+          }
+          return { ok: false, msg: '预约失败，请检查网络后重试' };
+        }
+      } else {
+        const clash = state.bookings.some(b => b.date === date && b.project === order.project && b.slot === slot);
+        if (clash) return { ok: false, msg: '该时段刚刚被约走了，请选择其他时段' };
+        order.remaining -= 1;
+        state.bookings.push({
+          id: bookingId,
+          orderId: order.id,
+          name: order.name,
+          project: order.project,
+          date,
+          slot,
+          status: 'booked'
+        });
+        saveLocalState();
+        return { ok: true };
+      }
+    }
+
+    function confirmPatientBook(orderId, date, slot) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      if (order.remaining <= 0) {
+        showToast('该项目剩余次数为 0，请联系医生续开治疗单');
+        return;
+      }
+      const sameDayDup = state.bookings.some(
+        b => b.name === order.name && b.project === order.project && b.date === date && b.status !== 'noshow'
+      );
+      if (sameDayDup) {
+        showToast('您当天已预约过该项目，如需更换时段请先取消原预约');
+        return;
+      }
+
+      openModal(
+        '确认预约信息',
+        `<div>
+          <p style="margin-bottom:6px;"><strong>姓名：</strong>${order.name}</p>
+          <p style="margin-bottom:6px;"><strong>项目：</strong>${order.project}</p>
+          <p style="margin-bottom:6px;"><strong>日期：</strong>${date}</p>
+          <p style="margin-bottom:6px;"><strong>时段：</strong>${slot}</p>
+          <p style="font-size:12px; color:#64748b; margin-top:8px;">确认后将扣减 1 次剩余治疗次数（当前剩余 ${order.remaining} 次）。</p>
+        </div>`,
+        [
+          { label: '再想想', cls: 'btn-outline' },
+          {
+            label: '确认预约',
+            cls: 'btn-teal',
+            onClick: async () => {
+              const res = await createBookingRecord(order, date, slot);
+              renderPatientView();
+              showToast(res.ok ? '预约成功！已生成预约凭证' : res.msg);
+            }
+          }
+        ]
+      );
+    }
+
+    function confirmCancelBooking(bookingId) {
+      const b = state.bookings.find(x => x.id === bookingId);
+      if (!b) return;
+      openModal(
+        '确认取消预约？',
+        `<p>取消 <strong>${b.date} ${b.slot}</strong> 的「${b.project}」预约后，将自动退回 1 次治疗次数，释放该时段供其他患者预约。</p>`,
+        [
+          { label: '保留预约', cls: 'btn-outline' },
+          {
+            label: '确认取消',
+            cls: 'btn-danger-solid',
+            onClick: async () => {
+              await cancelBookingById(bookingId);
+              renderPatientView();
+              showToast('已取消预约，次数已退回');
+            }
+          }
+        ]
+      );
+    }
+
+    async function cancelBookingById(bookingId) {
+      const idx = state.bookings.findIndex(x => x.id === bookingId);
+      if (idx === -1) return;
+      const b = state.bookings[idx];
+      const order = state.orders.find(o => o.id === b.orderId);
+
+      if (IS_CLOUD) {
+        await rpc('cancel',{id:bookingId});
+        await syncFromCloud();
+      } else {
+        if (order) order.remaining += 1;
+        state.bookings.splice(idx, 1);
+        saveLocalState();
+      }
+    }
+
+    /* ==================== DOCTOR LOGIC ==================== */
+    function onDoctorDateInputChange(val) {
+      if (!val) return;
+      docSelectedDate = val;
+      renderDoctorView();
+    }
+
+    function switchDocTab(tab) {
+      docActiveTab = tab;
+      document.getElementById('tabBtnOrders').classList.toggle('active', tab === 'orders');
+      document.getElementById('tabBtnAdd').classList.toggle('active', tab === 'add');
+      document.getElementById('tabBtnImport').classList.toggle('active', tab === 'import');
+      document.getElementById('docTabOrders').classList.toggle('hidden', tab !== 'orders');
+      document.getElementById('docTabAdd').classList.toggle('hidden', tab !== 'add');
+      document.getElementById('docTabImport').classList.toggle('hidden', tab !== 'import');
+      if (tab === 'add') checkAddNameDuplicate();
+    }
+
+    function checkAddNameDuplicate() {
+      const name = document.getElementById('addName').value.trim();
+      const box = document.getElementById('addNameDupBox');
+      if (!safeName(name)) {
+        box.classList.add('hidden');
+        return;
+      }
+      const related = getRelatedNames(name);
+      if (related.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const exactExists = state.orders.some(o => o.name === name);
+      const suggested = getNextNumberedName(name);
+      const base = getBaseName(name);
+
+      if (exactExists) {
+        const existingOrders = state.orders.filter(o => o.name === name);
+        const projSummary = existingOrders.map(o => `${o.project}(剩${o.remaining}次)`).join('、');
+        const noteText = existingOrders[0].note ? `，备注：${existingOrders[0].note}` : '';
+        box.innerHTML = `
+          <div>⚠️ <strong>重名提醒：</strong>系统内已存在「<strong>${name}</strong>」（${projSummary}${noteText}）。</div>
+          <div style="margin-top:4px;">• 若为<strong>同一人</strong>加项/续次，直接点击下方保存即可。</div>
+          <div>• 若为<strong>不同患者重名</strong>，建议按编号区分（如 ${base}1、${base}2），并告知患者预约时输入编号姓名。</div>
+          <div class="dup-alert-actions">
+            <button type="button" class="btn btn-amber btn-sm" onclick="applySuggestedName('${suggested}')">一键改名为「${suggested}」</button>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div>ℹ️ <strong>重名关联提示：</strong>系统内已有相近姓名（<strong>${related.join('、')}</strong>）。若为新患者，建议使用「<strong>${suggested}</strong>」加以区分。</div>
+          <div class="dup-alert-actions">
+            <button type="button" class="btn btn-amber btn-sm" onclick="applySuggestedName('${suggested}')">一键采用「${suggested}」</button>
+          </div>
+        `;
+      }
+      box.classList.remove('hidden');
+    }
+
+    function applySuggestedName(newName) {
+      document.getElementById('addName').value = newName;
+      checkAddNameDuplicate();
+    }
+
+    function renderDoctorView() {
+      const loginCard = document.getElementById('doctorLoginCard');
+      const dash = document.getElementById('doctorDashboard');
+      if (!isDoctorAuthed()) {
+        loginCard.classList.remove('hidden');
+        dash.classList.add('hidden');
+        setTimeout(() => {
+          const el = document.getElementById('docPasswordInput');
+          if (el) el.focus();
+        }, 50);
+        return;
+      }
+      loginCard.classList.add('hidden');
+      dash.classList.remove('hidden');
+
+      document.getElementById('docDateInput').value = docSelectedDate;
+
+      const days = getNextDays(7);
+      document.getElementById('docDateStrip').innerHTML = days.map(d => `
+        <div class="date-pill ${d.dateStr === docSelectedDate ? 'active' : ''}" onclick="docSelectedDate='${d.dateStr}'; renderDoctorView();">
+          <div class="wk">${d.week}</div>
+          <div class="dt">${d.label}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('docProjectTabs').innerHTML = PROJECTS.map(p => `
+        <button class="proj-tab ${p === docSelectedProject ? 'active' : ''}" onclick="docSelectedProject='${p}'; renderDoctorView();">${p}</button>
+      `).join('');
+
+      const dayBookings = state.bookings.filter(b => b.date === docSelectedDate);
+      document.getElementById('statBooked').textContent = dayBookings.filter(b => b.status === 'booked').length;
+      document.getElementById('statChecked').textContent = dayBookings.filter(b => b.status === 'checked').length;
+      document.getElementById('statNoshow').textContent = dayBookings.filter(b => b.status === 'noshow').length;
+
+      let freeCount = 0;
+      const keyword = document.getElementById('docSearchInput').value.trim();
+
+      const scheduleHtml = TIME_SLOTS.map(slot => {
+        const blockKey = `${docSelectedDate}|${docSelectedProject}|${slot}`;
+        const isBlocked = !!state.blocked[blockKey];
+        const b = state.bookings.find(x => x.date === docSelectedDate && x.project === docSelectedProject && x.slot === slot);
+
+        let cellHtml = '';
+        if (b) {
+          const isMatch = keyword && b.name.includes(keyword);
+          const highlightStyle = isMatch ? 'outline: 3px solid #f59e0b; outline-offset: 2px;' : '';
+          if (b.status === 'checked') {
+            cellHtml = `<div class="schedule-cell cell-checked" style="${highlightStyle}" onclick="openBookingActionModal('${b.id}')">
+              <div>${b.name}</div>
+              <div class="cell-sub">已到诊 · 点击管理</div>
+            </div>`;
+          } else if (b.status === 'noshow') {
+            cellHtml = `<div class="schedule-cell cell-noshow" style="${highlightStyle}" onclick="openBookingActionModal('${b.id}')">
+              <div>${b.name}</div>
+              <div class="cell-sub">已失约 · 点击管理</div>
+            </div>`;
+          } else {
+            cellHtml = `<div class="schedule-cell cell-booked" style="${highlightStyle}" onclick="openBookingActionModal('${b.id}')">
+              <div>${b.name}</div>
+              <div class="cell-sub">已预约 · 点击签到/管理</div>
+            </div>`;
+          }
+        } else if (isBlocked) {
+          cellHtml = `<div class="schedule-cell cell-blocked" onclick="toggleBlockSlot('${blockKey}', false)">
+            <div>不可预约</div>
+            <div class="cell-sub">点击恢复开放</div>
+          </div>`;
+        } else {
+          freeCount++;
+          cellHtml = `<div class="schedule-cell cell-free" onclick="openFreeSlotModal('${docSelectedDate}', '${docSelectedProject}', '${slot}')">
+            <div>空闲时段</div>
+            <div class="cell-sub">点击设为停诊 / 代客预约</div>
+          </div>`;
+        }
+
+        return `
+          <div class="schedule-row">
+            <div class="schedule-time">${slot}</div>
+            ${cellHtml}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('statFree').textContent = freeCount;
+      document.getElementById('docScheduleList').innerHTML = scheduleHtml;
+
+      document.getElementById('orderCountBadge').textContent = state.orders.length;
+      const filteredOrders = keyword
+        ? state.orders.filter(o => o.name.includes(keyword) || (o.note && o.note.includes(keyword)))
+        : state.orders;
+
+      document.getElementById('docOrdersTbody').innerHTML = filteredOrders.length === 0
+        ? `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">无匹配的患者治疗单</td></tr>`
+        : filteredOrders.map(o => `
+          <tr>
+            <td>
+              <strong>${o.name}</strong>
+              ${o.note ? `<br/><span style="color:var(--text-muted); font-size:11px;">${o.note}</span>` : ''}
+            </td>
+            <td>${o.project}</td>
+            <td><strong style="color:var(--primary-dark);">${o.remaining}</strong> / ${o.total}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="addOrderCount('${o.id}')">+1次</button>
+              ${IS_CLOUD ? `<button class="btn btn-outline btn-sm" onclick="issueCode('${o.id}')">发放/重置预约码</button>` : ''}
+            </td>
+          </tr>
+        `).join('');
+    }
+
+    function openBookingActionModal(bookingId) {
+      const b = state.bookings.find(x => x.id === bookingId);
+      if (!b) return;
+      const order = state.orders.find(o => o.id === b.orderId);
+      const noteHtml = order && order.note ? `<p><strong>备注：</strong>${order.note}</p>` : '';
+      openModal(
+        `管理预约：${b.name}`,
+        `<p><strong>项目：</strong>${b.project}</p>
+         <p><strong>时间：</strong>${b.date} ${b.slot}</p>
+         ${noteHtml}`,
+        [
+          {
+            label: '✅ 一键签到(已到诊)',
+            cls: 'btn-teal',
+            onClick: async () => {
+              if (IS_CLOUD) {
+                await rpc('status',{id:b.id,status:'checked'});
+                await syncFromCloud();
+              } else {
+                b.status = 'checked';
+                saveLocalState();
+              }
+              renderDoctorView();
+              showToast(`${b.name} 已签到`);
+            }
+          },
+          {
+            label: '⚠️ 标记失约',
+            cls: 'btn-outline',
+            onClick: async () => {
+              if (IS_CLOUD) {
+                await rpc('status',{id:b.id,status:'noshow'});
+                await syncFromCloud();
+              } else {
+                b.status = 'noshow';
+                saveLocalState();
+              }
+              renderDoctorView();
+              showToast(`已标记 ${b.name} 失约`);
+            }
+          },
+          {
+            label: '🗑️ 代客取消(退次数)',
+            cls: 'btn-danger',
+            onClick: async () => {
+              await cancelBookingById(b.id);
+              renderDoctorView();
+              showToast('已取消该预约并退回次数');
+            }
+          }
+        ]
+      );
+    }
+
+    function openFreeSlotModal(date, project, slot) {
+      const blockKey = `${date}|${project}|${slot}`;
+      const availableOrders = state.orders.filter(o => o.project === project && o.remaining > 0);
+      const selectHtml = availableOrders.length > 0
+        ? `<div class="form-group" style="margin-top:10px;">
+            <label class="form-label">或直接代客预约（选择有剩余次数的患者）：</label>
+            <select id="proxyOrderSelect" class="select">
+              ${availableOrders.map(o => `<option value="${o.id}">${o.name}${o.note ? ' (' + o.note + ')' : ''} - 剩${o.remaining}次</option>`).join('')}
+            </select>
+          </div>`
+        : `<p style="font-size:12px; color:#94a3b8; margin-top:8px;">当前暂无持有「${project}」剩余次数的患者。</p>`;
+
+      const actions = [
+        {
+          label: '设为停诊(不可预约)',
+          cls: 'btn-outline',
+          onClick: async () => await toggleBlockSlot(blockKey, true)
+        }
+      ];
+
+      if (availableOrders.length > 0) {
+        actions.push({
+          label: '代客确认预约',
+          cls: 'btn-primary',
+          onClick: async () => {
+            const selId = document.getElementById('proxyOrderSelect').value;
+            const order = state.orders.find(o => o.id === selId);
+            if (!order || order.remaining <= 0) return;
+            const res = await createBookingRecord(order, date, slot);
+            renderDoctorView();
+            showToast(res.ok ? `已为 ${order.name} 代约 ${slot}` : res.msg);
+          }
+        });
+      }
+
+      openModal(`时段管理：${date} ${slot}`, `<p>项目：<strong>${project}</strong></p>${selectHtml}`, actions);
+    }
+
+    async function toggleBlockSlot(blockKey, toBlock) {
+      const datePart = blockKey.split('|')[0];
+      if (IS_CLOUD) {
+        const [date,project,slot]=blockKey.split('|'); await rpc('block',{date,project,slot,enabled:toBlock});
+        await syncFromCloud();
+      } else {
+        if (toBlock) state.blocked[blockKey] = true;
+        else delete state.blocked[blockKey];
+        saveLocalState();
+      }
+      renderDoctorView();
+      showToast(toBlock ? '已设为不可预约' : '已恢复为可预约时段');
+    }
+
+    async function addOrderCount(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      if (IS_CLOUD) {
+        await rpc('add',{id:o.id});
+        await syncFromCloud();
+      } else {
+        o.total += 1;
+        o.remaining += 1;
+        saveLocalState();
+      }
+      renderDoctorView();
+      showToast(`已为 ${o.name} 增加 1 次 ${o.project}`);
+    }
+
+    async function saveOrderRecord(name, project, total, note) {
+      const existing = state.orders.find(o => o.name === name && o.project === project);
+      if (IS_CLOUD) {
+        await rpc('save',{name,project,total,note});
+        await syncFromCloud();
+      } else {
+        if (existing) {
+          existing.total += total;
+          existing.remaining += total;
+          if (note) existing.note = note;
+        } else {
+          state.orders.push({
+            id: 'o_' + Date.now(),
+            name,
+            note: note || '',
+            project,
+            total,
+            remaining: total
+          });
+        }
+        saveLocalState();
+      }
+
+      document.getElementById('addName').value = '';
+      document.getElementById('addNote').value = '';
+      document.getElementById('addNameDupBox').classList.add('hidden');
+      switchDocTab('orders');
+      renderDoctorView();
+      showToast(`已成功录入 ${name} 的「${project}」治疗单`);
+    }
+
+    function handleAddOrder() {
+      const name = document.getElementById('addName').value.trim();
+      const project = document.getElementById('addProject').value;
+      const total = parseInt(document.getElementById('addTotal').value, 10);
+      const note = document.getElementById('addNote').value.trim();
+
+      if (!safeName(name) || isNaN(total) || total < 1) {
+        showToast('请填写患者姓名和有效的开单次数');
+        return;
+      }
+
+      const exactExists = state.orders.some(o => o.name === name);
+      if (exactExists) {
+        const base = getBaseName(name);
+        const suggested = getNextNumberedName(name);
+        const hasNoNumberSuffix = (name === base);
+        const actions = [
+          {
+            label: `是同一人（归入 ${name}）`,
+            cls: 'btn-outline',
+            onClick: async () => await saveOrderRecord(name, project, total, note)
+          },
+          {
+            label: `是重名新人（存为 ${suggested}）`,
+            cls: 'btn-primary',
+            onClick: async () => await saveOrderRecord(suggested, project, total, note)
+          }
+        ];
+
+        if (hasNoNumberSuffix && !state.orders.some(o => o.name === base + '1')) {
+          actions.push({
+            label: `原患者改${base}1，新患者存${base}2`,
+            cls: 'btn-teal',
+            onClick: async () => {
+              await renameExistingPatient(name, base + '1');
+              await saveOrderRecord(base + '2', project, total, note);
+            }
+          });
+        }
+
+        openModal(
+          `检测到重名患者「${name}」`,
+          `<p style="margin-bottom:8px;">系统中已存在名为「<strong>${name}</strong>」的患者记录。请确认本次录入如何处理：</p>
+           <p style="font-size:12px; color:#64748b;">• 若为同一位患者续次或加开新项目，选「同一人」。<br/>• 若为另一位同名患者，建议编号区分（如 ${base}1、${base}2），并告知患者预约时输入带编号的姓名。</p>`,
+          actions
+        );
+        return;
+      }
+
+      saveOrderRecord(name, project, total, note);
+    }
+
+    function downloadCsvTemplate() {
+      const bom = '\uFEFF';
+      const csv = bom + '姓名,治疗项目,总次数,备注(选填)\n张丽,火龙罐,10,40岁\n王芳2,督脉薰蒸,6,重名区分\n赵梅,葫芦灸,8,\n';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '中医非药物治疗单导入模板.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下载 CSV 导入模板');
+    }
+
+    function fillImportSample() {
+      document.getElementById('importText').value = '张丽,火龙罐,10,40岁\n王芳2,督脉薰蒸,6,重名区分\n李宣,葫芦灸,5,老患者加项';
+      previewImport();
+    }
+
+    function normalizeProjectName(p) {
+      if (p === '督脉熏蒸') return '督脉薰蒸';
+      return p;
+    }
+
+    function parseImportLines(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (const line of lines) {
+        if (line.startsWith('姓名')) continue;
+        const parts = line.split(/[,，\t]+/).map(s => s.trim());
+        if (parts.length < 3) continue;
+
+        let name, rawProject, totalStr, note = '';
+        if (parts.length >= 4 && /^1\d{10}$/.test(parts[1])) {
+          [name, note, rawProject, totalStr] = parts;
+        } else {
+          [name, rawProject, totalStr, note = ''] = parts;
+        }
+
+        const project = normalizeProjectName(rawProject);
+        const total = parseInt(totalStr, 10);
+        const valid = Boolean(safeName(name) && PROJECTS.includes(project) && total > 0);
+        const isExistingName = state.orders.some(o => o.name === name);
+        parsed.push({ name, project, total: isNaN(total) ? 0 : total, note, valid, isExistingName });
+      }
+      return parsed;
+    }
+
+    function previewImport() {
+      const text = document.getElementById('importText').value;
+      const items = parseImportLines(text);
+      const area = document.getElementById('importPreviewArea');
+      if (items.length === 0) {
+        area.innerHTML = '';
+        return;
+      }
+      area.innerHTML = `
+        <div style="font-size:12px; font-weight:600; margin-bottom:6px;">导入预览（共 ${items.length} 条，有效 ${items.filter(i=>i.valid).length} 条）：</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>姓名</th><th>项目</th><th>次数</th><th>状态 / 重名提示</th></tr></thead>
+            <tbody>
+              ${items.map(i => `
+                <tr>
+                  <td>${escapeText(i.name)}</td>
+                  <td>${escapeText(i.project)}</td>
+                  <td>${i.total}</td>
+                  <td>
+                    ${!i.valid
+                      ? '<span style="color:#dc2626;font-weight:700;">格式有误</span>'
+                      : (i.isExistingName
+                        ? '<span class="badge badge-warn">已有同名(将续加)</span>'
+                        : '<span style="color:#0d9488;font-weight:700;">通过</span>')
+                    }
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function executeBatchImport() {
+      const items = parseImportLines(document.getElementById('importText').value).filter(i => i.valid);
+      if (items.length === 0) {
+        showToast('没有可导入的有效记录，请检查项目名称和格式');
+        return;
+      }
+      showToast('正在批量导入...');
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        await saveOrderRecord(item.name, item.project, item.total, item.note);
+      }
+      document.getElementById('importText').value = '';
+      document.getElementById('importPreviewArea').innerHTML = '';
+      switchDocTab('orders');
+      renderDoctorView();
+      showToast(`成功导入 ${items.length} 条治疗单`);
+    }
+
+    function resetDemoData() {
+      openModal(
+        '重置演示数据？',
+        '<p>将清空当前所有本地操作，恢复到初始的演示患者和排班数据。</p>',
+        [
+          { label: '取消', cls: 'btn-outline' },
+          {
+            label: '确认重置',
+            cls: 'btn-danger-solid',
+            onClick: () => {
+              state = createInitialState();
+              saveLocalState();
+              renderDoctorView();
+              showToast('已恢复初始演示数据');
+            }
+          }
+        ]
+      );
+    }
+
+    /* ==================== INIT ==================== */
+    (async function initApp() {
+      document.getElementById('addProject').innerHTML = PROJECTS.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (IS_CLOUD) {
+        document.getElementById('btnResetDemo').classList.add('hidden');
+        document.getElementById('patientCode').hidden=false;
+        document.getElementById('demoQuickFillBox').classList.add('hidden');
+      } else {
+        document.getElementById('cloudStatusBanner').classList.remove('hidden');
+      }
+      await syncFromCloud();
+      renderPatientView();
+    })();
+  </script>
+</body>
+</html>
